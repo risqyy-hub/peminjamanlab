@@ -1,0 +1,4 @@
+<?php
+namespace App\Http\Controllers;
+use Illuminate\Http\Request; use Illuminate\Support\Facades\Auth; use App\Services\ActivityLogger;
+class AuthController extends Controller {public function form(){return view('auth.login');} public function login(Request $r){$data=$r->validate(['username'=>'required|string','password'=>'required|string']);if(!Auth::attempt($data, $r->boolean('remember'))){return back()->withErrors(['username'=>'Username atau password tidak cocok.'])->onlyInput('username');}if(Auth::user()->status!=='aktif'){Auth::logout();return back()->withErrors(['username'=>'Akun nonaktif.']);}$r->session()->regenerate();ActivityLogger::record(Auth::id(),'login','Login berhasil');return redirect()->route('dashboard');}public function logout(Request $r){ActivityLogger::record(Auth::id(),'logout','Logout');Auth::logout();$r->session()->invalidate();$r->session()->regenerateToken();return redirect()->route('login');}}

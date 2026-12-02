@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+ public function up(): void {
+  Schema::create('users', function(Blueprint $t){$t->bigIncrements('id_user');$t->string('nama_lengkap');$t->string('username')->unique();$t->string('password');$t->enum('role',['admin','petugas','peminjam'])->default('peminjam');$t->string('no_telp',30)->nullable();$t->enum('status',['aktif','nonaktif'])->default('aktif');$t->rememberToken();$t->timestamps();});
+  Schema::create('kategori', function(Blueprint $t){$t->bigIncrements('id_kategori');$t->string('nama_kategori')->unique();$t->text('deskripsi')->nullable();$t->timestamps();});
+  Schema::create('alat', function(Blueprint $t){$t->bigIncrements('id_alat');$t->foreignId('id_kategori')->constrained('kategori','id_kategori')->restrictOnDelete();$t->string('kode_alat')->unique();$t->string('barcode_model')->nullable()->index();$t->string('nama_alat');$t->unsignedInteger('stok')->default(0);$t->enum('kondisi',['baik','rusak_ringan','rusak_berat'])->default('baik');$t->text('keterangan')->nullable();$t->timestamps();});
+  Schema::create('peminjaman', function(Blueprint $t){$t->bigIncrements('id_peminjaman');$t->foreignId('id_user')->constrained('users','id_user')->restrictOnDelete();$t->foreignId('id_alat')->constrained('alat','id_alat')->restrictOnDelete();$t->foreignId('id_petugas')->nullable()->constrained('users','id_user')->nullOnDelete();$t->unsignedInteger('jumlah');$t->date('tgl_pengajuan');$t->date('tgl_pinjam')->nullable();$t->date('tgl_kembali_rencana');$t->enum('status',['menunggu','disetujui','ditolak','dikembalikan'])->default('menunggu')->index();$t->text('catatan')->nullable();$t->timestamps();$t->index(['id_user','status']);});
+  Schema::create('pengembalian', function(Blueprint $t){$t->bigIncrements('id_pengembalian');$t->foreignId('id_peminjaman')->unique()->constrained('peminjaman','id_peminjaman')->restrictOnDelete();$t->foreignId('id_petugas')->constrained('users','id_user')->restrictOnDelete();$t->date('tgl_kembali');$t->enum('kondisi_kembali',['baik','rusak_ringan','rusak_berat'])->default('baik');$t->unsignedInteger('hari_terlambat')->default(0);$t->unsignedBigInteger('denda')->default(0);$t->text('catatan')->nullable();$t->timestamps();});
+  Schema::create('log_aktivitas', function(Blueprint $t){$t->bigIncrements('id_log');$t->foreignId('id_user')->nullable()->constrained('users','id_user')->nullOnDelete();$t->string('aktivitas');$t->text('keterangan')->nullable();$t->timestamp('waktu')->useCurrent()->index();$t->timestamps();});
+  Schema::create('unit_alat',function(Blueprint $t){$t->bigIncrements('id_unit');$t->foreignId('id_alat')->constrained('alat','id_alat')->cascadeOnDelete();$t->string('kode_aset')->unique();$t->string('nomor_seri')->nullable()->unique();$t->string('lokasi')->nullable();$t->string('kode_meja')->nullable();$t->unsignedSmallInteger('tahun_perolehan')->nullable();$t->enum('kondisi',['baik','rusak_ringan','rusak_berat'])->default('baik');$t->enum('status_unit',['tersedia','dipinjam','rusak'])->default('tersedia')->index();$t->string('foto')->nullable();$t->timestamps();});
+  Schema::create('peminjaman_unit',function(Blueprint $t){$t->bigIncrements('id');$t->foreignId('id_peminjaman')->constrained('peminjaman','id_peminjaman')->cascadeOnDelete();$t->foreignId('id_unit')->constrained('unit_alat','id_unit')->restrictOnDelete();$t->timestamps();$t->unique(['id_peminjaman','id_unit']);});
+  Schema::create('opname_sesi',function(Blueprint $t){$t->id();$t->foreignId('id_petugas')->constrained('users','id_user');$t->string('nama');$t->enum('status',['berjalan','verifikasi','selesai'])->default('berjalan');$t->timestamps();});
+  Schema::create('opname_scan',function(Blueprint $t){$t->id();$t->foreignId('opname_sesi_id')->constrained('opname_sesi')->cascadeOnDelete();$t->unsignedBigInteger('id_unit');$t->foreign('id_unit')->references('id_unit')->on('unit_alat')->cascadeOnDelete();$t->timestamp('ditemukan_pada')->useCurrent();$t->unique(['opname_sesi_id','id_unit']);});
+ }
+ public function down(): void {foreach(['opname_scan','opname_sesi','peminjaman_unit','unit_alat','log_aktivitas','pengembalian','peminjaman','alat','kategori','users'] as $t) Schema::dropIfExists($t);}
+};

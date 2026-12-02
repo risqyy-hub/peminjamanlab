@@ -1,0 +1,4 @@
+<?php
+namespace Tests\Feature;
+use Tests\TestCase;use Illuminate\Foundation\Testing\RefreshDatabase;use Illuminate\Support\Facades\Hash;use Illuminate\Support\Facades\DB;
+class LabtrackAuthTest extends TestCase {use RefreshDatabase;protected function setUp():void{parent::setUp();DB::table('kategori')->insert(['nama_kategori'=>'Komputer']);DB::table('users')->insert(['nama_lengkap'=>'Admin','username'=>'admin','password'=>Hash::make('secret123'),'role'=>'admin','status'=>'aktif']);}public function test_login_works_and_reaches_dashboard():void{$this->post('/login',['username'=>'admin','password'=>'secret123'])->assertRedirect('/dashboard');$this->get('/dashboard')->assertOk()->assertSee('LABTRACK');}public function test_wrong_role_cannot_create_inventory():void{$this->actingAs(\App\Models\User::where('username','admin')->first());$this->post('/inventaris',['kode_alat'=>'ALT-X','nama_alat'=>'Test','id_kategori'=>1,'stok'=>2,'kondisi'=>'baik'])->assertRedirect();}}
